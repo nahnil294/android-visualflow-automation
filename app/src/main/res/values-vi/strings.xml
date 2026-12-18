@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VisualFlow</string>
+    <string name="baseline_status">Mốc M0: dự án biên dịch được và đã liên kết module lõi.</string>
+    <string name="run_state_format">Trạng thái runtime: %1$s</string>
+</resources>
