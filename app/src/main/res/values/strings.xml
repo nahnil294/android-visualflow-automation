@@ -3,4 +3,5 @@
     <string name="app_name">VisualFlow</string>
     <string name="baseline_status">Baseline M0: project builds and the core module is linked.</string>
     <string name="run_state_format">Runtime state: %1$s</string>
+    <string name="accessibility_description">Lets VisualFlow tap the screen and read it to run the automations you set up. It only acts on workflows you create and start.</string>
 </resources>

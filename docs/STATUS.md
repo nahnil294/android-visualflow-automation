@@ -12,11 +12,14 @@ Dùng đúng thuật ngữ:
 | Mốc | Source written | Static checks | Compile | Unit tests | APK | Device |
 |---|---|---|---|---|---|---|
 | M0 khung dự án + core | ✅ | ✅ (XML, TOML) | ❌ chưa chạy | ❌ chưa chạy | ❌ chưa chạy | ❌ |
-| M1 spike | ❌ | | | | | |
+| M1 spike (service, matcher NCC, màn hình đo) | ✅ | ✅ (XML, TOML) | ❌ chưa chạy | ❌ chưa chạy | ❌ chưa chạy | ❌ |
+| M2 engine + Room | ❌ | | | | | |
+
+**Lưu ý:** M1 được viết chồng lên M0 khi M0 chưa được CI xác nhận. Chỉ áp dụng M1 sau khi CI của M0 xanh, và commit riêng.
 
 ## Việc tiếp theo
 
-1. Đẩy M0 lên repo, xem lần chạy CI đầu tiên.
-2. Sửa lỗi theo thứ tự (lỗi đầu tiên trước). Ghi lại kết quả vào bảng trên.
-3. Tạo Gradle wrapper, chuyển CI sang `./gradlew`.
-4. Bắt đầu M1.
+1. Đẩy M0, xem CI, sửa lỗi theo thứ tự (lỗi đầu tiên trước). Cập nhật bảng trên.
+2. Tạo Gradle wrapper, chuyển CI sang `./gradlew`.
+3. Áp dụng M1 trong commit riêng, CI xanh lần nữa.
+4. Chạy spike theo `docs/SPIKE_M1.md` trên 3 máy và ghi kết quả.
