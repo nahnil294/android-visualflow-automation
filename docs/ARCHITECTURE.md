@@ -17,7 +17,7 @@ Ba không gian: *view* (pixel của khung xem trước), *normalized* (0..1 theo
 
 Hạn chế đã biết, cần kiểm chứng ở M1: tọa độ chuẩn hóa tính theo toàn khung hình; game có khung cố định/viền, thanh trạng thái, notch và xoay màn hình có thể cần vùng tham chiếu riêng.
 
-## Nguồn khung hình (quyết định ở M1)
+## Nguồn khung hình (chi tiết: [CAPTURE.md](CAPTURE.md))
 
 - `AccessibilityService.takeScreenshot()` (API 30+): không cần hộp thoại MediaProjection, có giới hạn tần suất.
 - MediaProjection: dùng cho máy API 26–29 và làm phương án dự phòng.

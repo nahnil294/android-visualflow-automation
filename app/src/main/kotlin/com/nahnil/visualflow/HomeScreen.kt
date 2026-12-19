@@ -1,7 +1,12 @@
 package com.nahnil.visualflow
 
+import android.app.Activity
 import android.content.Intent
+import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,6 +73,16 @@ fun HomeScreen(onNew: () -> Unit, onEdit: (String) -> Unit, onTools: () -> Unit)
 
     val service = VisualFlowAccessibilityService.instance
     val status by (service?.host?.status ?: HomeIdleStatus).collectAsState()
+    val projectionActive by ProjectionCapture.active.collectAsState()
+    val needsProjection = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+    val consentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data
+        if (result.resultCode == Activity.RESULT_OK && data != null) {
+            ProjectionService.start(context, result.resultCode, data)
+        } else {
+            message = "Bạn đã từ chối quyền chụp màn hình."
+        }
+    }
 
     fun startRun(summary: WorkflowSummary, dryRun: Boolean) {
         val svc = VisualFlowAccessibilityService.instance
@@ -93,6 +108,28 @@ fun HomeScreen(onNew: () -> Unit, onEdit: (String) -> Unit, onTools: () -> Unit)
                     Text("Dịch vụ Accessibility chưa bật. Cần bật để chụp màn hình và chạm thay bạn.")
                     Button(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
                         Text("Mở cài đặt Accessibility")
+                    }
+                }
+            }
+        }
+
+        if (needsProjection) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (projectionActive) {
+                        Text("Đang cho phép chụp màn hình.")
+                        OutlinedButton(onClick = { ProjectionService.stop(context) }) { Text("Dừng chụp màn hình") }
+                    } else {
+                        Text(
+                            "Android dưới 11 cần quyền chụp màn hình để nhận diện ảnh. " +
+                                "Quyền này phải cấp lại mỗi khi khởi động lại ứng dụng.",
+                        )
+                        Button(
+                            onClick = {
+                                val manager = context.getSystemService(MediaProjectionManager::class.java)
+                                consentLauncher.launch(manager.createScreenCaptureIntent())
+                            },
+                        ) { Text("Cấp quyền chụp màn hình") }
                     }
                 }
             }

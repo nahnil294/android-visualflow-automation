@@ -196,7 +196,7 @@ private suspend fun benchmarkCapture(
         )
     }
     if (failures > 0) {
-        append("Thất bại thường do giới hạn tần suất của takeScreenshot hoặc Android < 11.")
+        append("Thất bại: " + captureFailureHint())
     }
 }
 

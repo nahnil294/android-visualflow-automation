@@ -133,6 +133,10 @@ fun RuleEditorScreen(workflowId: String, isNew: Boolean, onClose: () -> Unit) {
             message = "Hãy bật dịch vụ Accessibility trước (màn hình chính)."
             return
         }
+        if (!canCaptureNow()) {
+            message = captureFailureHint()
+            return
+        }
         scope.launch {
             for (s in COUNTDOWN_SECONDS downTo 1) {
                 capture = CaptureState.Countdown(s)
@@ -142,7 +146,7 @@ fun RuleEditorScreen(workflowId: String, isNew: Boolean, onClose: () -> Unit) {
             val frame = service.capture()
             if (frame == null) {
                 capture = CaptureState.Idle
-                message = "Không chụp được màn hình (cần Android 11 trở lên và dịch vụ đang bật)."
+                message = captureFailureHint()
             } else {
                 selectorNotice = null
                 capture = CaptureState.Selecting(frame)

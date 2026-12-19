@@ -130,9 +130,16 @@ class VisualFlowAccessibilityService : AccessibilityService(), FrameSource, Inpu
 
     // ---- FrameSource ----
 
+    /**
+     * takeScreenshot (Android 11+) first; if it is unavailable or fails, the MediaProjection
+     * capture the user granted (the only option below Android 11).
+     */
     override suspend fun capture(): Frame? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-        val frame = withContext(Dispatchers.Main) { captureOnR() }
+        var frame: Frame? = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            frame = withContext(Dispatchers.Main) { captureOnR() }
+        }
+        if (frame == null) frame = ProjectionCapture.capture()
         if (frame != null) lastFrameSize = ScreenSize(frame.width, frame.height)
         return frame
     }

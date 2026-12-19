@@ -22,6 +22,8 @@ Mục đích: trả lời bằng **số liệu** ba câu hỏi trước khi xây
 
 ## Chạy thử
 
+**Android dưới 11 (kể cả LDPlayer Android 9):** trước khi chạy nút 1 đến 6, vào màn hình chính và bấm "Cấp quyền chụp màn hình", đồng ý hộp thoại của hệ thống. Xem `docs/CAPTURE.md`.
+
 Từ M3b, màn hình đo nằm sau nút **Công cụ kiểm tra** trên màn hình chính của ứng dụng.
 
 Mỗi nút có 5 giây đếm ngược để bạn chuyển sang game. Kết quả hiện trong app và ghi vào logcat (`adb logcat -s VFSpike`).
