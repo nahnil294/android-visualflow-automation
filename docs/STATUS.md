@@ -15,13 +15,12 @@ Dùng đúng thuật ngữ:
 | M1 service, matcher NCC, màn hình đo | ✅ | ✅ | ✅ | ✅ (phần core) | ✅ | ❌ **spike chưa chạy** |
 | M2a engine | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
 | M2b-1 định dạng lưu workflow | ✅ | ✅ | ✅ | ✅ | ✅ | n/a |
-| M2b-2 kho lưu trữ theo thư mục, mã hóa ảnh mẫu | ✅ | ✅ | ❌ chưa chạy | ❌ chưa chạy | ❌ chưa chạy | n/a |
+| M2b-2 kho lưu trữ theo thư mục, mã hóa ảnh mẫu | ✅ | ✅ | ✅ | ✅ | ✅ | n/a |
 | M2c cài đặt Android cho các port, service sở hữu engine | ❌ | | | | | |
 
-Bằng chứng: báo cáo test của Gradle 8.9 ngày 19/12/2026 cho thấy 62/62 test của `:core` đạt (tương ứng M0 đến M2b-1); người dùng báo CI xanh. Báo cáo test chỉ phủ `:core`, không phủ mã Android trong `:app` (service, màn hình đo), phần đó chỉ được chứng minh biên dịch được.
+Bằng chứng: báo cáo test của Gradle 8.9 ngày 19/12/2026 lúc 03:26 cho thấy **81/81** test của `:core` đạt (engine 20, geometry 5, matching 6, model 22, ports 2, runtime 9, storage 17); người dùng báo CI xanh. Báo cáo test chỉ phủ `:core`, không phủ mã Android trong `:app` (service, màn hình đo), phần đó chỉ được chứng minh biên dịch được.
 
 ## Việc tiếp theo
 
-1. Đẩy M2b-2, xem CI.
-2. **Chạy spike M1 trên 3 thiết bị** theo `docs/SPIKE_M1.md` và ghi kết quả. Đây là bước chặn quyết định lớn tiếp theo (cách chụp màn hình, loại service, bộ so khớp).
-3. M2c (cài đặt Android cho `ScreenInfo`, `ForegroundMonitor`, kho lưu trữ, service) sau khi có số liệu spike.
+1. **Chạy spike M1 trên 3 thiết bị** theo `docs/SPIKE_M1.md` và ghi kết quả. Đây là bước chặn quyết định lớn tiếp theo (cách chụp màn hình, loại service, bộ so khớp).
+2. M2c (cài đặt Android cho `ScreenInfo`, `ForegroundMonitor`, kho lưu trữ, service) sau khi có số liệu spike.
