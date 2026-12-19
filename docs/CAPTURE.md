@@ -15,7 +15,7 @@ LDPlayer chạy Android 9: ứng dụng cài và chạy được, nhưng chụp 
 
 ## Đặc điểm của MediaProjection cần biết
 
-- **Màn hình tĩnh không sinh ảnh mới.** Màn hình ảo chỉ tạo ảnh khi nội dung thay đổi. `capture()` chờ tối đa 1,5 giây, rồi trả ảnh cuối cùng đã có (đúng, vì màn hình không đổi). Ngay sau khi cấp quyền, nếu màn hình hoàn toàn tĩnh có thể chưa có ảnh nào; chỉ cần thử lại.
+- **Màn hình tĩnh không sinh ảnh mới.** Màn hình ảo chỉ tạo ảnh khi nội dung thay đổi. Ngay sau khi cấp quyền, `capture()` chờ tối đa 1,5 giây cho ảnh đầu tiên. Sau đó, nếu 0,15 giây trôi qua mà không có ảnh mới thì màn hình không đổi, và ảnh gần nhất được trả về (đúng, vì màn hình giống hệt). Hệ quả: trên Android dưới 11, **thời gian một lần chụp ở màn hình tĩnh khoảng 0,15 giây, không phải tốc độ chụp thật**; số đo ở nút 1 của công cụ kiểm tra cần đọc với lưu ý này.
 - **Xoay màn hình / đổi kích thước:** thay đổi cỡ của màn hình ảo hiện có thay vì tạo cái mới, vì Android 14 cấm tạo màn hình ảo thứ hai trên cùng một quyền.
 - **Android 14:** quyền chỉ dùng được một lần cho mỗi phiên; phải đăng ký callback trước khi tạo màn hình ảo (đã làm).
 - **Thông báo:** dịch vụ phải hiện một thông báo đang chạy. Trên Android 13 trở lên, nếu người dùng chưa cho phép thông báo, thông báo có thể không hiện nhưng dịch vụ vẫn chạy.

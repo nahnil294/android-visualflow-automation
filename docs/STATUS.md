@@ -20,9 +20,11 @@ Dùng đúng thuật ngữ:
 | M2c-2 (app) service sở hữu engine | ✅ | ✅ | ✅ | n/a | ✅ | ❌ engine chưa chạy trên máy |
 | M3a (core) luật, `TapLastMatch` | ✅ | ✅ | ✅ | ✅ | ✅ | n/a |
 | M3b-1 (core) logic soạn luật | ✅ | ✅ | ✅ | ❓ chờ báo cáo test | ✅ | n/a |
-| M3b-2 (app) màn hình chính, soạn luật, khoanh vùng | ✅ | ✅ | ✅ | n/a | ✅ | ⚠️ màn hình soạn luật hiển thị đúng; chưa khoanh được vùng vì chưa chụp được |
-| M4a-1 (core) chuyển đổi điểm ảnh chụp màn hình | ✅ | ✅ | ❌ chưa chạy | ❌ chưa chạy | ❌ chưa chạy | n/a |
-| M4a-2 (app) chụp bằng MediaProjection cho Android dưới 11 | ✅ | ✅ | ❌ chưa chạy | n/a | ❌ chưa chạy | ❌ chưa thử |
+| M3b-2 (app) màn hình chính, soạn luật, khoanh vùng | ✅ | ✅ | ✅ | n/a | ✅ | ⚠️ soạn luật và khoanh vùng hoạt động trên LDPlayer (người dùng báo); chưa chạy thử cả flow |
+| M4a-1 (core) chuyển đổi điểm ảnh chụp màn hình | ✅ | ✅ | ✅ | ❓ chờ báo cáo test | ✅ | n/a |
+| M4a-2 (app) chụp bằng MediaProjection cho Android dưới 11 | ✅ | ✅ | ✅ | n/a | ✅ | ⚠️ chụp màn hình hoạt động trên LDPlayer Android 9 (người dùng báo) |
+| M4b-1 (core) nhập thời gian chờ bằng số giây | ✅ | ✅ | ❌ chưa chạy | ❌ chưa chạy | ❌ chưa chạy | n/a |
+| M4b-2 (app) nút nổi, nhập thời gian trực tiếp | ✅ | ✅ | ❌ chưa chạy | n/a | ❌ chưa chạy | ❌ chưa thử |
 
 ## Bằng chứng
 
@@ -30,8 +32,11 @@ Dùng đúng thuật ngữ:
 - Ảnh chụp màn hình ngày 19/12/2026 lúc 20:45 trên **LDPlayer (Android 9, 540x960)**: ứng dụng chạy, màn hình "Soạn luật" hiển thị đúng; bấm "Thêm luật từ màn hình game" báo không chụp được màn hình. Vì mã Android (M1 đến M3b-2) đã chạy được trên máy, các cột Compile và APK của chúng được tính là ✅.
 - Báo cáo test cho M3b-1 (126 test dự kiến) chưa nhận được nên cột Unit tests ghi ❓.
 
+- Người dùng báo (không kèm bằng chứng đo được) rằng chụp màn hình và chọn vùng hoạt động trên LDPlayer Android 9; **chưa chạy thử cả flow** (lưu, chạy, thấy ảnh, chạm).
+
 ## Việc tiếp theo
 
-1. Áp dụng gói M4a, chờ CI xanh (dự kiến **130** test của `:core`).
-2. Trên LDPlayer: màn hình chính, "Cấp quyền chụp màn hình", đồng ý hộp thoại hệ thống; rồi **Công cụ kiểm tra** nút 1 đến 3 (xem `docs/SPIKE_M1.md`), và thử luồng "Thêm luật từ màn hình game".
-3. Gửi kết quả (chụp màn hình) cho tôi.
+1. Áp dụng gói M4b, chờ CI xanh.
+2. **Chạy thử cả flow trên LDPlayer**: tạo workflow bằng nút Chụp nổi, **Chạy thử (dry-run)** trước (không chạm), rồi **Chạy**. Đây là phép thử đầu tiên của engine trên máy; mọi thứ khác đã được kiểm tra riêng lẻ.
+3. Gửi ảnh chụp màn hình kết quả (trạng thái engine và vài dòng log).
+4. Còn lại của M4: onboarding quyền, xử lý ROM hãng, xuất/nhập workflow.

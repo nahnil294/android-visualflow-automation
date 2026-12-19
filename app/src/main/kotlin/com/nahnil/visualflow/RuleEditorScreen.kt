@@ -22,7 +22,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,9 +43,11 @@ import com.nahnil.visualflow.core.editor.WHOLE_SCREEN
 import com.nahnil.visualflow.core.editor.addRule
 import com.nahnil.visualflow.core.editor.cropNormalized
 import com.nahnil.visualflow.core.editor.expand
+import com.nahnil.visualflow.core.editor.formatMsAsSeconds
 import com.nahnil.visualflow.core.editor.hasEnoughDetail
 import com.nahnil.visualflow.core.editor.moveRule
 import com.nahnil.visualflow.core.editor.nextTemplateId
+import com.nahnil.visualflow.core.editor.parseSecondsToMs
 import com.nahnil.visualflow.core.editor.removeRule
 import com.nahnil.visualflow.core.editor.updateRule
 import com.nahnil.visualflow.core.editor.withAction
@@ -73,6 +77,7 @@ private sealed interface CaptureState {
     data object Idle : CaptureState
     data class Countdown(val seconds: Int) : CaptureState
     data object Busy : CaptureState
+    data object WaitingOverlay : CaptureState
     data class Selecting(val frame: Frame) : CaptureState
 }
 
@@ -113,7 +118,7 @@ fun RuleEditorScreen(workflowId: String, isNew: Boolean, onClose: () -> Unit) {
                 } else {
                     name = workflow.name
                     ruleSet = parsed
-                    idleText = (parsed.idleDelayMs / 1000.0).toString()
+                    idleText = formatMsAsSeconds(parsed.idleDelayMs)
                     targetPackage = workflow.targetPackage
                     limits = workflow.limits
                     for (rule in parsed.rules) {
@@ -125,6 +130,39 @@ fun RuleEditorScreen(workflowId: String, isNew: Boolean, onClose: () -> Unit) {
                 }
             }
         }
+    }
+
+    // A screenshot taken from the floating button arrives here.
+    val inbox by CaptureInbox.frame.collectAsState()
+    LaunchedEffect(inbox) {
+        val delivered = inbox
+        if (delivered != null) {
+            CaptureInbox.clear()
+            VisualFlowAccessibilityService.instance?.hideCaptureOverlay()
+            selectorNotice = null
+            capture = CaptureState.Selecting(delivered)
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            VisualFlowAccessibilityService.instance?.hideCaptureOverlay()
+            CaptureInbox.clear()
+        }
+    }
+
+    fun startOverlayCapture() {
+        val service = VisualFlowAccessibilityService.instance
+        if (service == null) {
+            message = "Hãy bật dịch vụ Accessibility trước (màn hình chính)."
+            return
+        }
+        if (!canCaptureNow()) {
+            message = captureFailureHint()
+            return
+        }
+        message = null
+        capture = CaptureState.WaitingOverlay
+        service.startOverlayCapture()
     }
 
     fun startCapture() {
@@ -254,11 +292,10 @@ fun RuleEditorScreen(workflowId: String, isNew: Boolean, onClose: () -> Unit) {
             value = idleText,
             onValueChange = { text ->
                 idleText = text
-                val seconds = text.toDoubleOrNull()
-                if (seconds != null && seconds > 0.0) {
-                    ruleSet = ruleSet.copy(idleDelayMs = (seconds * 1000).roundToInt().toLong())
-                }
+                val ms = parseSecondsToMs(text)
+                if (ms != null) ruleSet = ruleSet.copy(idleDelayMs = ms)
             },
+            isError = parseSecondsToMs(idleText) == null,
             label = { Text("Nghỉ giữa các vòng kiểm tra (giây)") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth(),
@@ -300,13 +337,27 @@ fun RuleEditorScreen(workflowId: String, isNew: Boolean, onClose: () -> Unit) {
             is CaptureState.Countdown ->
                 Text("Chuyển sang màn hình game. Chụp sau ${progress.seconds} giây, rồi quay lại VisualFlow để khoanh vùng.")
             CaptureState.Busy -> Text("Đang chụp màn hình...")
+            CaptureState.WaitingOverlay -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Chuyển sang game, rồi bấm nút \"Chụp\" nổi trên màn hình. Sau khi chụp, VisualFlow tự mở lại để bạn khoanh vùng.")
+                OutlinedButton(
+                    onClick = {
+                        VisualFlowAccessibilityService.instance?.hideCaptureOverlay()
+                        capture = CaptureState.Idle
+                    },
+                ) { Text("Hủy chụp") }
+            }
             else -> Unit
         }
+        Button(
+            enabled = progress is CaptureState.Idle,
+            onClick = { startOverlayCapture() },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("+ Thêm luật bằng nút Chụp nổi (khuyên dùng)") }
         OutlinedButton(
             enabled = progress is CaptureState.Idle,
             onClick = { startCapture() },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("+ Thêm luật từ màn hình game") }
+        ) { Text("+ Thêm luật: chụp sau 5 giây") }
 
         message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
 
@@ -380,10 +431,14 @@ private fun RuleCard(
             Text("Khi thấy ảnh này, làm lần lượt:", style = MaterialTheme.typography.bodyMedium)
             rule.actions.forEachIndexed { j, action ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(describe(action), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                     if (action is Action.Wait) {
-                        TextButton(onClick = { onChangeWait(j, (action.durationMs - 250L).coerceAtLeast(250L)) }) { Text("-") }
-                        TextButton(onClick = { onChangeWait(j, action.durationMs + 250L) }) { Text("+") }
+                        WaitField(
+                            durationMs = action.durationMs,
+                            onChange = { ms -> onChangeWait(j, ms) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Text(describe(action), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                     }
                     TextButton(onClick = { onRemoveAction(j) }) { Text("Xóa") }
                 }
@@ -401,6 +456,29 @@ private fun RuleCard(
             }
         }
     }
+}
+
+/** Wait time typed in seconds ("0.5" or "0,5"). The model only changes while the text is a valid duration. */
+@Composable
+private fun WaitField(durationMs: Long, onChange: (Long) -> Unit, modifier: Modifier = Modifier) {
+    var text by remember { mutableStateOf(formatMsAsSeconds(durationMs)) }
+    // If the list shifted (another action was removed), show this action's own value again.
+    LaunchedEffect(durationMs) {
+        if (parseSecondsToMs(text) != durationMs) text = formatMsAsSeconds(durationMs)
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { typed ->
+            text = typed
+            val ms = parseSecondsToMs(typed)
+            if (ms != null) onChange(ms)
+        },
+        isError = parseSecondsToMs(text) == null,
+        singleLine = true,
+        label = { Text("Chờ (giây)") },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = modifier,
+    )
 }
 
 private fun describe(action: Action): String = when (action) {

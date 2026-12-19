@@ -34,6 +34,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
@@ -62,9 +66,17 @@ class VisualFlowAccessibilityService : AccessibilityService(), FrameSource, Inpu
         EngineHost(repository, serviceScope, this::createEngine)
     }
 
+    val overlay: OverlayController by lazy { OverlayController(this) }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        // Show the floating Stop / Pause controls for as long as a workflow is running.
+        serviceScope.launch {
+            host.status.map { it.state.isActive }.distinctUntilChanged().collect { active ->
+                if (active) showRunOverlay() else overlay.hideRunIfShown()
+            }
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -86,6 +98,76 @@ class VisualFlowAccessibilityService : AccessibilityService(), FrameSource, Inpu
         serviceScope.cancel()
         captureExecutor.shutdown()
         super.onDestroy()
+    }
+
+    // ---- floating overlay ----
+
+    /** Shows the floating "Chụp" button; the screenshot is handed to the editor via [CaptureInbox]. */
+    fun startOverlayCapture() {
+        CaptureInbox.clear()
+        showCapturePanel("Chuyển đến màn hình cần chụp, rồi bấm Chụp.")
+    }
+
+    fun hideCaptureOverlay() = overlay.hideCaptureModes()
+
+    private fun showCapturePanel(title: String) {
+        overlay.show(
+            OverlayMode.CAPTURE,
+            title,
+            listOf(
+                OverlayAction("Chụp") { captureFromOverlay() },
+                OverlayAction("Hủy") { overlay.hide() },
+            ),
+        )
+    }
+
+    private fun captureFromOverlay() {
+        serviceScope.launch {
+            // The panel is part of the screen: hide it, let the screen redraw, then capture.
+            overlay.setVisible(false)
+            delay(OVERLAY_HIDE_MS)
+            val frame = capture()
+            if (frame == null) {
+                showCapturePanel("Không chụp được. Thử lại?")
+                return@launch
+            }
+            CaptureInbox.deliver(frame)
+            overlay.show(
+                OverlayMode.CAPTURED,
+                "Đã chụp. Mở VisualFlow để khoanh vùng.",
+                listOf(
+                    OverlayAction("Mở VisualFlow") { openApp() },
+                    OverlayAction("Hủy") {
+                        CaptureInbox.clear()
+                        overlay.hide()
+                    },
+                ),
+            )
+            // Best effort: Android may refuse to start an activity from the background,
+            // which is why the panel above also has an explicit button.
+            openApp()
+        }
+    }
+
+    private fun showRunOverlay() {
+        overlay.showRunIfIdle(
+            "VisualFlow đang chạy",
+            listOf(
+                OverlayAction("Dừng") { host.stop() },
+                OverlayAction("Tạm dừng / Tiếp tục") { if (!host.pause()) host.resume() },
+            ),
+        )
+    }
+
+    private fun openApp() {
+        try {
+            startActivity(
+                Intent(this, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+            )
+        } catch (e: Exception) {
+            // Blocked from the background; the user taps "Mở VisualFlow" instead.
+        }
     }
 
     // ---- engine wiring ----
@@ -231,6 +313,7 @@ class VisualFlowAccessibilityService : AccessibilityService(), FrameSource, Inpu
 
     companion object {
         private const val TAP_DURATION_MS = 50L
+        private const val OVERLAY_HIDE_MS = 300L
         private val ALWAYS_IGNORED = setOf("com.android.systemui", "android")
 
         /** Non-null only while the user has the service enabled and connected. */

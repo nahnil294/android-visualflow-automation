@@ -31,8 +31,12 @@ import kotlinx.coroutines.withContext
  * returns the last frame, which is still correct for an unchanged screen.
  */
 object ProjectionCapture {
-    private const val WAIT_MS = 1500L
-    private const val RETRY_MS = 40L
+    /** Waiting for the very first image after permission is granted. */
+    private const val FIRST_WAIT_MS = 1500L
+
+    /** Once an image exists, "no new image" simply means the screen has not changed. */
+    private const val FRESH_WAIT_MS = 150L
+    private const val RETRY_MS = 30L
 
     private val mutableActive = MutableStateFlow(false)
     val active: StateFlow<Boolean> = mutableActive.asStateFlow()
@@ -72,7 +76,8 @@ object ProjectionCapture {
 
     /** The current screen, or null when capture is not granted or no image arrived in time. */
     suspend fun capture(): Frame? {
-        val deadline = SystemClock.elapsedRealtime() + WAIT_MS
+        val haveFrame = synchronized(lock) { lastFrame != null }
+        val deadline = SystemClock.elapsedRealtime() + if (haveFrame) FRESH_WAIT_MS else FIRST_WAIT_MS
         var frame: Frame? = null
         while (frame == null && mutableActive.value && SystemClock.elapsedRealtime() < deadline) {
             frame = withContext(Dispatchers.Default) { synchronized(lock) { grabLocked() } }

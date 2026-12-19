@@ -24,3 +24,10 @@ Màn hình chính và trình soạn luật nằm trong `app/`. Mọi phép tính
 - Chưa có ô chọn app đích (`targetPackage`), nên bảo vệ "tạm dừng khi app khác ở phía trước" chưa dùng được từ giao diện.
 - Chưa có Step Editor và chưa có trình soạn dạng đồ thị.
 - Văn bản giao diện còn viết cứng bằng tiếng Việt (chưa đưa vào tài nguyên chuỗi).
+
+## Cập nhật M4b
+
+- **Thời gian chờ nhập trực tiếp** (thay cho nút + và -): gõ số giây, chấp nhận `0.5` và `0,5` (dấu phẩy như bàn phím tiếng Việt), tối đa 3 số lẻ, tối đa 24 giờ. Ô chuyển đỏ khi giá trị không hợp lệ và workflow giữ lại giá trị hợp lệ gần nhất. Ô "Nghỉ giữa các vòng" dùng cùng cách nhập.
+- **Chụp bằng nút nổi** là cách chính để thêm luật; cách "chụp sau 5 giây" vẫn còn. Xem `docs/OVERLAY.md`.
+- **Nút Dừng nổi** hiện khi một workflow đang chạy, để dừng ngay trên màn hình game.
+

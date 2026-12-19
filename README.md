@@ -42,7 +42,7 @@ Chi tiết thiết kế: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Phát hà
 | M1 | **Spike**: chụp màn hình → so khớp ảnh → chạm, trên 3 máy và 1 game idle thật |
 | M2 | Engine hoàn chỉnh (WAIT_UNTIL/IF, giới hạn an toàn), lưu trữ theo thư mục |
 | M3 | Trình soạn **luật** ("thấy ảnh X thì chạm vào đó") + Step Editor, vài workflow mẫu → **APK v0.1** |
-| M4 | Overlay, onboarding quyền, xử lý ROM hãng, xuất/nhập workflow |
+| M4 | ✅ chụp dự phòng cho Android dưới 11, ✅ nút nổi, ✅ nhập thời gian; còn lại: onboarding quyền, xử lý ROM hãng, xuất/nhập workflow |
 | M5 | Closed test, khai báo Accessibility, Play Billing, phát hành |
 
 ## Bảo mật
