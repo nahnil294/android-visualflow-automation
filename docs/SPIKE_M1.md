@@ -56,3 +56,16 @@ Thử nút 2 ở một màn hình **tĩnh** (menu, màn hình chờ) và ở m�
 
 - `NccImageMatcher` không bất biến theo tỉ lệ: mẫu cắt ở độ phân giải này sẽ không khớp trên máy có độ phân giải khác. Đây là lý do cần multi-scale ở M2.
 - Mẫu luôn là vùng giữa màn hình của chính khung A, nên phép thử đo độ chính xác và tốc độ của đường ống, **chưa** đo khả năng nhận diện nút/biểu tượng trong game thật. Nếu muốn, hãy chụp ảnh nút thật làm mẫu ở bước M2.
+
+## Phần 4: thử engine trên thiết bị (nút 4 đến 7)
+
+Sau khi phần 1 đến 3 cho kết quả tốt, thử engine chạy một workflow thật từ đầu đến cuối.
+
+1. **Nút 4 "Tạo demo"**: trong 5 giây đếm ngược, chuyển sang một màn hình **tĩnh** (menu hoặc màn hình chờ của game). Ứng dụng lưu một ảnh mẫu cắt từ giữa màn hình và một workflow gồm hai bước: đợi ảnh đó xuất hiện (tối đa 30 giây), rồi chạm giữa màn hình.
+2. **Nút 5 "Chạy demo thử (dry-run)"**: giữ nguyên màn hình đó. Engine đi hết workflow, ghi log nhưng **không chạm**. Kết quả mong đợi: `COMPLETED`, 1 thao tác.
+3. **Nút 6 "Chạy demo thật"**: giống nút 5 nhưng cú chạm được gửi thật. Chọn màn hình mà chạm giữa màn hình là vô hại.
+4. Thử thêm hai tình huống:
+   - Bấm nút 6 rồi **chuyển sang màn hình khác** (ảnh mẫu không còn xuất hiện): engine phải chờ và hết 30 giây thì báo thất bại. Bấm nút 7 để dừng sớm: kết quả phải là `STOPPED`.
+   - Nút 4 rồi nút 6, và **kéo thanh thông báo xuống** trong lúc chạy: workflow demo không gắn gói app nên không tự tạm dừng. Phần bảo vệ theo gói app chưa có nút thử; sẽ thử khi có trình soạn thảo.
+
+Ghi lại cho mỗi tình huống: trạng thái cuối, số thao tác, thời gian, và dòng log nếu có lỗi.

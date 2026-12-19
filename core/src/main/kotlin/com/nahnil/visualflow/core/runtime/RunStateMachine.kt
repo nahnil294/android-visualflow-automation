@@ -1,5 +1,9 @@
 package com.nahnil.visualflow.core.runtime
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
 enum class RunState {
     IDLE, VALIDATING, RUNNING, WAITING, VERIFYING, PAUSED, RECOVERING,
     COMPLETED, STOPPED, FAILED;
@@ -79,6 +83,10 @@ object RunStateMachine {
 class RunController {
     private val lock = Any()
     private var current: RunState = RunState.IDLE
+    private val flow = MutableStateFlow(RunState.IDLE)
+
+    /** Observable copy of [state] for UIs. */
+    val stateFlow: StateFlow<RunState> = flow.asStateFlow()
 
     val state: RunState
         get() = synchronized(lock) { current }
@@ -90,6 +98,7 @@ class RunController {
             false
         } else {
             current = next
+            flow.value = next
             true
         }
     }

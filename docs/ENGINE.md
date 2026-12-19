@@ -41,3 +41,24 @@ Không có cạnh ra cho nhánh vừa chọn thì run kết thúc bình thườn
 - Cài đặt Android cho `TemplateStore`, `ScreenInfo`, `ForegroundMonitor` và foreground service sở hữu engine: M2b.
 - Lưu trữ Room + JSON có `schemaVersion`: M2b.
 - Multi-scale/OpenCV: quyết định sau khi có số liệu spike M1.
+
+## EngineHost: nơi duy nhất bắt đầu, theo dõi và dừng một lần chạy
+
+Mã: `core/engine/EngineHost.kt`. Giao diện không bao giờ gọi engine trực tiếp.
+
+`start(workflowId, dryRun)` kiểm tra mọi thứ kiểm tra được **trước cử chỉ đầu tiên**, và trả về một trong:
+
+| Kết quả | Ý nghĩa |
+|---|---|
+| `Started` | Đã bắt đầu chạy |
+| `AlreadyRunning` | Đang có lần chạy khác |
+| `NotFound` | Không có workflow đó (hoặc id không an toàn) |
+| `Damaged` | File workflow hỏng, kèm lý do |
+| `Invalid` | Không qua `WorkflowValidator`, kèm danh sách lỗi |
+| `MissingImages` | Thiếu ảnh mẫu mà workflow cần |
+
+Trạng thái trực tiếp qua `status` (`StateFlow<HostStatus>`): workflow đang chạy, `RunState`, vài chục dòng log gần nhất, kết quả lần chạy cuối. `stop()`, `pause()`, `resume()` điều khiển lần chạy hiện tại. Mỗi lần chạy tạo một engine mới, vì kho ảnh mẫu thuộc về một workflow.
+
+## Theo dõi app đang ở phía trước
+
+`ForegroundTracker` nhận sự kiện đổi cửa sổ từ AccessibilityService và nhớ gói app đang ở phía trước. Cửa sổ hệ thống (thanh thông báo, bàn phím) bị bỏ qua để việc kéo thanh thông báo xuống không làm workflow tự tạm dừng. Cho đến khi có sự kiện đầu tiên, gói đang ở phía trước là chưa biết và engine chưa bảo vệ được; điều này cần được kiểm tra trên thiết bị thật (xem SPIKE_M1.md, phần 4).

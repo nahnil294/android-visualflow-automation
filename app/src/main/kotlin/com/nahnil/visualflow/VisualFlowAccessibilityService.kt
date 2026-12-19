@@ -6,33 +6,75 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Path
 import android.os.Build
+import android.util.DisplayMetrics
 import android.view.Display
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.inputmethod.InputMethodManager
 import androidx.annotation.RequiresApi
+import com.nahnil.visualflow.core.engine.EngineConfig
+import com.nahnil.visualflow.core.engine.EngineHost
+import com.nahnil.visualflow.core.engine.ForegroundTracker
+import com.nahnil.visualflow.core.engine.LogEntry
+import com.nahnil.visualflow.core.engine.WorkflowEngine
 import com.nahnil.visualflow.core.geometry.DevicePoint
+import com.nahnil.visualflow.core.matching.NccImageMatcher
 import com.nahnil.visualflow.core.ports.Frame
 import com.nahnil.visualflow.core.ports.FrameSource
 import com.nahnil.visualflow.core.ports.InputInjector
+import com.nahnil.visualflow.core.ports.ScreenInfo
+import com.nahnil.visualflow.core.ports.ScreenSize
+import com.nahnil.visualflow.core.ports.SystemMonotonicClock
+import com.nahnil.visualflow.core.ports.TemplateStore
+import com.nahnil.visualflow.core.storage.FileWorkflowRepository
+import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 
 /**
- * M1 spike: one service that is both the [FrameSource] (takeScreenshot, API 30+) and the
- * [InputInjector] (dispatchGesture). The real runtime will live in a foreground service
- * and use this service only through the two interfaces.
+ * Owns the engine for now: this one service is the [FrameSource] (takeScreenshot, API 30+),
+ * the [InputInjector] (dispatchGesture), the foreground-app source (window-change events),
+ * and the host that runs workflows. Whether a separate foreground service is also needed is
+ * decided after the device spike (does this service survive on vendor ROMs?).
+ *
+ * The engine only sees the core interfaces, so replacing any of these parts later (for
+ * example capturing with MediaProjection) does not touch the engine.
  */
 class VisualFlowAccessibilityService : AccessibilityService(), FrameSource, InputInjector {
 
     private val captureExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val foregroundTracker = ForegroundTracker(ignoredPackages = this::ignoredPackages)
+
+    @Volatile
+    private var lastFrameSize: ScreenSize? = null
+
+    val repository: FileWorkflowRepository by lazy {
+        FileWorkflowRepository(File(filesDir, "workflows"))
+    }
+
+    val host: EngineHost by lazy {
+        EngineHost(repository, serviceScope, this::createEngine)
+    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        val e = event ?: return
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            foregroundTracker.onWindowChanged(e.packageName?.toString())
+        }
+    }
 
     override fun onInterrupt() = Unit
 
@@ -43,15 +85,58 @@ class VisualFlowAccessibilityService : AccessibilityService(), FrameSource, Inpu
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        serviceScope.cancel()
         captureExecutor.shutdown()
         super.onDestroy()
+    }
+
+    // ---- engine wiring ----
+
+    private fun createEngine(
+        templates: TemplateStore,
+        config: EngineConfig,
+        onLog: (LogEntry) -> Unit,
+    ): WorkflowEngine = WorkflowEngine(
+        frames = this,
+        matcher = NccImageMatcher(),
+        input = this,
+        templates = templates,
+        screen = ScreenInfo { lastFrameSize ?: realScreenSize() },
+        foreground = foregroundTracker,
+        clock = SystemMonotonicClock,
+        config = config,
+        onLog = onLog,
+    )
+
+    /** Windows that are not "an app the user switched to": system UI and the keyboard. */
+    private fun ignoredPackages(): Set<String> {
+        val keyboards = getSystemService(InputMethodManager::class.java)
+            ?.enabledInputMethodList
+            ?.map { it.packageName }
+            .orEmpty()
+        return ALWAYS_IGNORED + keyboards
+    }
+
+    /** Used only until the first screenshot tells us the real size. */
+    private fun realScreenSize(): ScreenSize {
+        val windowManager = getSystemService(WindowManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bounds = windowManager.maximumWindowMetrics.bounds
+            return ScreenSize(bounds.width(), bounds.height())
+        }
+        val metrics = DisplayMetrics()
+        @Suppress("DEPRECATION")
+        windowManager.defaultDisplay.getRealMetrics(metrics)
+        return ScreenSize(metrics.widthPixels, metrics.heightPixels)
     }
 
     // ---- FrameSource ----
 
     override suspend fun capture(): Frame? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-        return captureOnR()
+        val frame = withContext(Dispatchers.Main) { captureOnR() }
+        if (frame != null) lastFrameSize = ScreenSize(frame.width, frame.height)
+        return frame
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
@@ -105,7 +190,7 @@ class VisualFlowAccessibilityService : AccessibilityService(), FrameSource, Inpu
     override suspend fun swipe(from: DevicePoint, to: DevicePoint, durationMs: Long): Boolean =
         dispatch(linePath(from, to), durationMs)
 
-    // Spike: a drag is dispatched like a swipe. Differentiate later if a game needs it.
+    // A drag is dispatched like a swipe for now. Differentiate later if a game needs it.
     override suspend fun drag(from: DevicePoint, to: DevicePoint, durationMs: Long): Boolean =
         dispatch(linePath(from, to), durationMs)
 
@@ -116,28 +201,32 @@ class VisualFlowAccessibilityService : AccessibilityService(), FrameSource, Inpu
         lineTo(to.x.toFloat(), to.y.toFloat())
     }
 
+    /** Gestures are dispatched from the main thread, as the Accessibility APIs expect. */
     private suspend fun dispatch(path: Path, durationMs: Long): Boolean =
-        suspendCancellableCoroutine { cont ->
-            val stroke = GestureDescription.StrokeDescription(path, 0L, durationMs)
-            val gesture = GestureDescription.Builder().addStroke(stroke).build()
-            val accepted = dispatchGesture(
-                gesture,
-                object : AccessibilityService.GestureResultCallback() {
-                    override fun onCompleted(gestureDescription: GestureDescription?) {
-                        if (cont.isActive) cont.resume(true)
-                    }
+        withContext(Dispatchers.Main) {
+            suspendCancellableCoroutine<Boolean> { cont ->
+                val stroke = GestureDescription.StrokeDescription(path, 0L, durationMs)
+                val gesture = GestureDescription.Builder().addStroke(stroke).build()
+                val accepted = dispatchGesture(
+                    gesture,
+                    object : AccessibilityService.GestureResultCallback() {
+                        override fun onCompleted(gestureDescription: GestureDescription?) {
+                            if (cont.isActive) cont.resume(true)
+                        }
 
-                    override fun onCancelled(gestureDescription: GestureDescription?) {
-                        if (cont.isActive) cont.resume(false)
-                    }
-                },
-                null,
-            )
-            if (!accepted && cont.isActive) cont.resume(false)
+                        override fun onCancelled(gestureDescription: GestureDescription?) {
+                            if (cont.isActive) cont.resume(false)
+                        }
+                    },
+                    null,
+                )
+                if (!accepted && cont.isActive) cont.resume(false)
+            }
         }
 
     companion object {
         private const val TAP_DURATION_MS = 50L
+        private val ALWAYS_IGNORED = setOf("com.android.systemui", "android")
 
         /** Non-null only while the user has the service enabled and connected. */
         @Volatile
