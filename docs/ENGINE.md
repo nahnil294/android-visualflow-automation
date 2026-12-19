@@ -62,3 +62,7 @@ Trạng thái trực tiếp qua `status` (`StateFlow<HostStatus>`): workflow đa
 ## Theo dõi app đang ở phía trước
 
 `ForegroundTracker` nhận sự kiện đổi cửa sổ từ AccessibilityService và nhớ gói app đang ở phía trước. Cửa sổ hệ thống (thanh thông báo, bàn phím) bị bỏ qua để việc kéo thanh thông báo xuống không làm workflow tự tạm dừng. Cho đến khi có sự kiện đầu tiên, gói đang ở phía trước là chưa biết và engine chưa bảo vệ được; điều này cần được kiểm tra trên thiết bị thật (xem SPIKE_M1.md, phần 4).
+
+## TapLastMatch
+
+`Action.TapLastMatch` chạm vào tâm vị trí tìm thấy ảnh ở lần so khớp thành công gần nhất (do `Check`, `WaitUntil` hoặc `precondition`). Vị trí được xóa mỗi lần bắt đầu run. Chưa có lần khớp nào thì bước thất bại với thông báo rõ ràng. Xem `docs/RULES.md`.

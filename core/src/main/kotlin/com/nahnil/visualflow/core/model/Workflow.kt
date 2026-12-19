@@ -45,6 +45,8 @@ data class Node(
     val precondition: Condition? = null,
     /** Must hold after [action] ran, otherwise the step counts as failed. */
     val verifyAfter: Condition? = null,
+    /** Optional human-readable name shown by editors. */
+    val label: String? = null,
 )
 
 /** Which outgoing edge the runtime follows. */
@@ -72,6 +74,11 @@ sealed interface Action {
     @Serializable
     @SerialName("do_nothing")
     data object DoNothing : Action
+
+    /** Taps the centre of the most recent successful image match (where the image was found). */
+    @Serializable
+    @SerialName("tap_last_match")
+    data object TapLastMatch : Action
 
     @Serializable
     @SerialName("tap")

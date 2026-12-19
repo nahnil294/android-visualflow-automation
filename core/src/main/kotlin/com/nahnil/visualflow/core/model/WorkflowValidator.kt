@@ -89,6 +89,7 @@ object WorkflowValidator {
 
             when (val action = node.action) {
                 Action.DoNothing -> Unit
+                Action.TapLastMatch -> Unit
                 is Action.Tap -> checkPoint(id, action.at, "Tap point")
                 is Action.DoubleTap -> checkPoint(id, action.at, "Double-tap point")
                 is Action.LongPress -> {

@@ -35,3 +35,7 @@ Kế hoạch trước đó là Room. Đã đổi vì với dữ liệu này (và
 ## Xuất/nhập (sau)
 
 Một file nén gồm cả thư mục workflow. Nhập file lạ nghĩa là chạy chuỗi thao tác chạm không rõ nguồn gốc, nên luôn qua `decode`, `WorkflowValidator`, kiểm tra id an toàn, và cho người dùng xem trước khi chạy.
+
+## Ghi chú trước khi phát hành
+
+Trường tùy chọn `Node.label` và hành động `tap_last_match` được thêm vào phiên bản 1 mà **không tăng `schemaVersion`**, vì chưa có bản phát hành nào và chưa có file người dùng nào cần di chuyển. Từ bản phát hành đầu tiên, mọi thay đổi dạng này phải tăng phiên bản và có bước di chuyển (xem quy tắc 2 ở trên).

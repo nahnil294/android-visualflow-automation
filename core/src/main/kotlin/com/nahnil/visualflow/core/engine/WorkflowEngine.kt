@@ -62,6 +62,7 @@ class WorkflowEngine(
     private var pausedMs = 0L
     private var actions = 0
     private var captureFailures = 0
+    private var lastMatch: NormalizedPoint? = null
     private val log = ArrayDeque<LogEntry>()
 
     @Volatile
@@ -88,6 +89,7 @@ class WorkflowEngine(
         log.clear()
         actions = 0
         captureFailures = 0
+        lastMatch = null
         pausedMs = 0L
         autoPaused = false
         startMs = clock.nowMs()
@@ -186,6 +188,16 @@ class WorkflowEngine(
         return when (val action = node.action) {
             Action.DoNothing -> Outcome.Done(Branch.NEXT)
 
+            Action.TapLastMatch -> {
+                val found = lastMatch
+                if (found == null) {
+                    Outcome.Failed("No image has been matched yet")
+                } else {
+                    val at = dev(found)
+                    gesture("tap match ${at.x},${at.y}") { input.tap(at) }
+                }
+            }
+
             is Action.Tap -> {
                 val at = dev(action.at)
                 gesture("tap ${at.x},${at.y}") { input.tap(at) }
@@ -280,6 +292,7 @@ class WorkflowEngine(
                 val result = withContext(matcherContext) {
                     matcher.match(frame, template, condition.region, condition.threshold)
                 }
+                if (result.matched) result.location?.let { lastMatch = it }
                 if (result.matched || config.verbose) {
                     note(
                         "Image '${condition.templateId}': score " +
