@@ -9,7 +9,7 @@
    - `InputInjector`: phát thao tác chạm
    Android cung cấp bản cài đặt đầu tiên; ADB/Windows hay backend khác có thể thêm sau mà không sửa engine.
 3. **Logic thuần nằm trong `:core`** để test trên JVM, không cần thiết bị.
-4. **Một engine duy nhất**, một chủ sở hữu duy nhất: runtime chạy trong **foreground service** (không phải Activity) để sống sót khi người dùng chuyển sang game.
+4. **Một engine duy nhất**, một chủ sở hữu duy nhất (một service Android, không phải Activity). Loại service (chạy ngay trong AccessibilityService hay thêm một foreground service riêng) quyết định **sau spike M1**, vì phụ thuộc vào việc dịch vụ có sống sót được trên ROM của hãng hay không.
 
 ## Tọa độ
 
@@ -27,9 +27,9 @@ Cả hai nằm sau `FrameSource`. Game idle/theo lượt chỉ cần chụp từ
 
 Template matching trên vùng tìm kiếm (ROI), thang xám, ít nhất multi-scale cơ bản để chạy được trên nhiều độ phân giải. Dự kiến dùng OpenCV phía sau `ImageMatcher`. Không gọi đây là "AI".
 
-## Lưu trữ (M2)
+## Lưu trữ
 
-Room là nguồn sự thật duy nhất; đồ thị lưu dạng JSON kèm `schemaVersion` và migration. Không dùng SharedPreferences cho đồ thị. Ảnh mẫu trong bộ nhớ trong, tham chiếu bằng `templateId`.
+Mỗi workflow một thư mục (JSON có `schemaVersion` + ảnh mẫu), xem [STORAGE.md](STORAGE.md). Không dùng SharedPreferences cho đồ thị.
 
 ## An toàn runtime
 
