@@ -16,12 +16,13 @@ Dùng đúng thuật ngữ:
 | M2a engine | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
 | M2b-1 định dạng lưu workflow | ✅ | ✅ | ✅ | ✅ | ✅ | n/a |
 | M2b-2 kho lưu trữ theo thư mục, mã hóa ảnh mẫu | ✅ | ✅ | ✅ | ✅ | ✅ | n/a |
-| M2c-1 (core) EngineHost, ForegroundTracker, trạng thái quan sát được | ✅ | ✅ | ❌ chưa chạy | ❌ chưa chạy | ❌ chưa chạy | n/a |
-| M2c-2 (app) service sở hữu engine, theo dõi app phía trước, màn hình thử engine | ✅ | ✅ | ❌ chưa chạy | n/a | ❌ chưa chạy | ❌ chưa chạy |
-| M3a (core) luật (rules), `TapLastMatch`, `Node.label` | ✅ | ✅ | ❌ chưa chạy | ❌ chưa chạy | ❌ chưa chạy | n/a |
-| M3b (app) màn hình soạn luật, chọn vùng ảnh từ ảnh chụp | ❌ | | | | | |
+| M2c-1 (core) EngineHost, ForegroundTracker, trạng thái quan sát được | ✅ | ✅ | ✅ | ✅ | ❓ chờ xác nhận CI | n/a |
+| M2c-2 (app) service sở hữu engine, theo dõi app phía trước, màn hình thử engine | ✅ | ✅ | ❓ chờ xác nhận CI | n/a | ❓ chờ xác nhận CI | ❌ chưa chạy |
+| M3a (core) luật (rules), `TapLastMatch`, `Node.label` | ✅ | ✅ | ✅ | ✅ | ❓ chờ xác nhận CI | n/a |
+| M3b-1 (core) logic soạn luật: chọn vùng, cắt ảnh, sửa danh sách luật, id | ✅ | ✅ | ❌ chưa chạy | ❌ chưa chạy | ❌ chưa chạy | n/a |
+| M3b-2 (app) màn hình chính, soạn luật, khoanh vùng ảnh | ✅ | ✅ | ❌ chưa chạy | n/a | ❌ chưa chạy | ❌ chưa chạy |
 
-Bằng chứng: báo cáo test của Gradle 8.9 ngày 19/12/2026 lúc 03:26 cho thấy **81/81** test của `:core` đạt (engine 20, geometry 5, matching 6, model 22, ports 2, runtime 9, storage 17); người dùng báo CI xanh. Báo cáo test chỉ phủ `:core`, không phủ mã Android trong `:app` (service, màn hình đo), phần đó chỉ được chứng minh biên dịch được.
+Bằng chứng: báo cáo test của Gradle ngày 19/12/2026 lúc 08:18 cho thấy **108/108** test của `:core` đạt (engine 37, geometry 5, matching 6, model 30, ports 2, runtime 11, storage 17). Báo cáo này chỉ phủ `:core`: nó chứng minh logic đúng và `:core` biên dịch, **không** chứng minh `:app` (service, màn hình đo) biên dịch hay APK build được. Cột "APK" ghi ❓ cho đến khi bạn xác nhận bước `assembleDebug` của CI xanh.
 
 ## Việc tiếp theo
 

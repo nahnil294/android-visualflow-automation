@@ -14,8 +14,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    // M1: temporary spike screen. Replaced by the real UI from M3.
-                    SpikeScreen()
+                    AppRoot()
                 }
             }
         }

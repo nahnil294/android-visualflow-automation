@@ -75,6 +75,12 @@ class PreviewTransform(
     fun normalizedToView(point: NormalizedPoint): ViewPoint =
         ViewPoint(offsetX + point.x * contentWidth, offsetY + point.y * contentHeight)
 
+    /** Like [viewToNormalized], but a point outside the frame snaps to the nearest edge (for drag selection). */
+    fun viewToNormalizedClamped(point: ViewPoint): NormalizedPoint = NormalizedPoint(
+        ((point.x - offsetX) / contentWidth).coerceIn(0.0, 1.0),
+        ((point.y - offsetY) / contentHeight).coerceIn(0.0, 1.0),
+    )
+
     private companion object {
         // Absorbs floating-point error at the exact edge of the frame.
         const val EDGE_EPSILON = 1e-9

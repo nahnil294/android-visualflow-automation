@@ -27,7 +27,6 @@ import com.nahnil.visualflow.core.ports.ScreenSize
 import com.nahnil.visualflow.core.ports.SystemMonotonicClock
 import com.nahnil.visualflow.core.ports.TemplateStore
 import com.nahnil.visualflow.core.storage.FileWorkflowRepository
-import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
@@ -56,9 +55,8 @@ class VisualFlowAccessibilityService : AccessibilityService(), FrameSource, Inpu
     @Volatile
     private var lastFrameSize: ScreenSize? = null
 
-    val repository: FileWorkflowRepository by lazy {
-        FileWorkflowRepository(File(filesDir, "workflows"))
-    }
+    val repository: FileWorkflowRepository
+        get() = appRepository
 
     val host: EngineHost by lazy {
         EngineHost(repository, serviceScope, this::createEngine)
