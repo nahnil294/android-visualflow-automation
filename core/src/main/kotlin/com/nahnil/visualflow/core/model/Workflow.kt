@@ -2,14 +2,20 @@ package com.nahnil.visualflow.core.model
 
 import com.nahnil.visualflow.core.geometry.NormalizedPoint
 import com.nahnil.visualflow.core.geometry.NormalizedRect
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
-/** Bump when the stored shape changes, and add a migration. */
+/** Bump when the stored shape changes, and add a migration + test (see docs/STORAGE.md). */
 const val WORKFLOW_SCHEMA_VERSION = 1
 
 /**
  * The single canonical workflow model. A step-by-step editor is just a view of a
  * linear graph (see [Workflows.sequential]); a node editor edits the same data.
+ *
+ * STORAGE RULE: property names and every @SerialName below are part of the saved file
+ * format. Never rename them; change the shape only with a schema version bump.
  */
+@Serializable
 data class Workflow(
     val id: String,
     val name: String,
@@ -23,11 +29,13 @@ data class Workflow(
 )
 
 /** Hard safety caps so a broken workflow cannot run forever. */
+@Serializable
 data class RunLimits(
     val maxDurationMs: Long = 60L * 60L * 1000L,
     val maxActions: Int = 10_000,
 )
 
+@Serializable
 data class Node(
     val id: String,
     val action: Action,
@@ -40,12 +48,17 @@ data class Node(
 )
 
 /** Which outgoing edge the runtime follows. */
+@Serializable
 enum class Branch { NEXT, ON_TRUE, ON_FALSE, ON_FAILURE }
 
+@Serializable
 data class Edge(val from: String, val to: String, val branch: Branch = Branch.NEXT)
 
+@Serializable
 sealed interface Condition {
     /** Reference image [templateId] is visible inside [region] with score >= [threshold]. */
+    @Serializable
+    @SerialName("image_visible")
     data class ImageVisible(
         val templateId: String,
         val region: NormalizedRect,
@@ -54,19 +67,44 @@ sealed interface Condition {
     // Later: NodeText/NodeId (accessibility tree), TimeOfDay, ...
 }
 
+@Serializable
 sealed interface Action {
+    @Serializable
+    @SerialName("do_nothing")
     data object DoNothing : Action
+
+    @Serializable
+    @SerialName("tap")
     data class Tap(val at: NormalizedPoint) : Action
+
+    @Serializable
+    @SerialName("double_tap")
     data class DoubleTap(val at: NormalizedPoint) : Action
+
+    @Serializable
+    @SerialName("long_press")
     data class LongPress(val at: NormalizedPoint, val durationMs: Long) : Action
+
+    @Serializable
+    @SerialName("swipe")
     data class Swipe(val from: NormalizedPoint, val to: NormalizedPoint, val durationMs: Long) : Action
+
+    @Serializable
+    @SerialName("drag")
     data class Drag(val from: NormalizedPoint, val to: NormalizedPoint, val durationMs: Long) : Action
+
+    @Serializable
+    @SerialName("wait")
     data class Wait(val durationMs: Long) : Action
 
     /** Polls [condition] until true or the node's timeout elapses. */
+    @Serializable
+    @SerialName("wait_until")
     data class WaitUntil(val condition: Condition) : Action
 
     /** Evaluates [condition] once and follows ON_TRUE or ON_FALSE. */
+    @Serializable
+    @SerialName("check")
     data class Check(val condition: Condition) : Action
 }
 

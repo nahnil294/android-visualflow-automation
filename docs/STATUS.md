@@ -14,7 +14,8 @@ Dùng đúng thuật ngữ:
 | M0 khung dự án + core | ✅ | ✅ (XML, TOML) | ❌ chưa chạy | ❌ chưa chạy | ❌ chưa chạy | ❌ |
 | M1 spike (service, matcher NCC, màn hình đo) | ✅ | ✅ (XML, TOML) | ❌ chưa chạy | ❌ chưa chạy | ❌ chưa chạy | ❌ |
 | M2a engine thuần Kotlin (core) | ✅ | ✅ (TOML, ngoặc) | ❌ chưa chạy | ❌ chưa chạy | ❌ chưa chạy | ❌ |
-| M2b Room, foreground service, cài đặt Android cho các port | ❌ | | | | | |
+| M2b-1 định dạng lưu workflow (JSON, phiên bản, di chuyển dữ liệu) | ✅ | ✅ (TOML, ngoặc) | ❌ chưa chạy | ❌ chưa chạy | ❌ chưa chạy | ❌ |
+| M2b-2 Room, kho ảnh mẫu, foreground service, cài đặt Android cho các port | ❌ | | | | | |
 
 **Lưu ý:** M1 và M2a được viết chồng lên M0 khi chưa có CI xác nhận. Áp dụng từng gói một theo thứ tự M0, M1, M2a, mỗi gói một commit, và chỉ sang gói sau khi CI của gói trước xanh.
 

@@ -2,6 +2,7 @@ package com.nahnil.visualflow.core.geometry
 
 import kotlin.math.floor
 import kotlin.math.min
+import kotlinx.serialization.Serializable
 
 /**
  * The three coordinate spaces and the ONLY allowed conversions between them:
@@ -14,11 +15,13 @@ import kotlin.math.min
  */
 
 /** Position inside the captured frame, 0.0..1.0 on both axes, origin top-left. */
+@Serializable
 data class NormalizedPoint(val x: Double, val y: Double) {
     val isValid: Boolean get() = x in 0.0..1.0 && y in 0.0..1.0
 }
 
 /** Axis-aligned region in normalized space. */
+@Serializable
 data class NormalizedRect(
     val left: Double,
     val top: Double,
